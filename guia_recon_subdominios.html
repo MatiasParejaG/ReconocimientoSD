@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía — Recon de Subdominios</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --border:   #21262d;
+    --accent:   #00ffa3;
+    --accent2:  #00bfff;
+    --warn:     #ffa657;
+    --danger:   #ff6b6b;
+    --text:     #e6edf3;
+    --muted:    #7d8590;
+    --code-bg:  #010409;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    padding: 0 0 80px;
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d2b1a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 40px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 80% 50%, rgba(0,255,163,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 10% 80%, rgba(0,191,255,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+  header h1 {
+    font-size: clamp(26px, 4vw, 42px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  header h1 span { color: var(--accent); }
+  .subtitle {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .tools-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .tool-badge {
+    background: rgba(0,255,163,0.07);
+    border: 1px solid rgba(0,255,163,0.25);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* ── Layout ── */
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── Steps ── */
+  .step {
+    margin-top: 40px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+    transition: border-color .2s;
+  }
+  .step:hover { border-color: rgba(0,255,163,0.3); }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+  }
+  .step-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #000;
+    font-weight: 700;
+    font-size: 14px;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+  }
+  .step-title {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+  .step-body { padding: 20px 24px; }
+
+  /* ── Code blocks ── */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin: 12px 0;
+    position: relative;
+    overflow-x: auto;
+  }
+  .code-block pre {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .code-block .comment { color: var(--muted); }
+  .code-block .cmd     { color: var(--accent); }
+  .code-block .flag    { color: var(--accent2); }
+  .code-block .arg     { color: var(--warn); }
+  .code-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  /* ── Callout boxes ── */
+  .callout {
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    font-size: 13.5px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 18px; flex-shrink: 0; line-height: 1.5; }
+  .callout.info    { background: rgba(0,191,255,0.07); border-left: 3px solid var(--accent2); }
+  .callout.warn    { background: rgba(255,166,87,0.07); border-left: 3px solid var(--warn); }
+  .callout.success { background: rgba(0,255,163,0.07); border-left: 3px solid var(--accent); }
+  .callout.danger  { background: rgba(255,107,107,0.07); border-left: 3px solid var(--danger); }
+
+  /* ── Tool cards ── */
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .tool-card {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .tool-card-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .tool-card-install {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+  .tool-card-install .cmd { color: #e2c08d; }
+
+  /* ── File tree ── */
+  .tree {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-top: 12px;
+    line-height: 2;
+  }
+  .tree .dir  { color: var(--accent2); }
+  .tree .file { color: var(--text); }
+  .tree .final { color: var(--accent); font-weight: 700; }
+  .tree .dim  { color: var(--muted); }
+
+  /* ── Inline code ── */
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--warn);
+  }
+
+  /* ── Section label ── */
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 56px 0 0;
+    opacity: 0.7;
+  }
+
+  p { margin-top: 10px; }
+  ul { margin: 10px 0 0 18px; }
+  li { margin-top: 6px; }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-tag">Ciberseguridad · Reconocimiento Pasivo</div>
+    <h1>Recon de <span>Subdominios</span><br>— Guía de uso</h1>
+    <div class="subtitle">recon_subdominios.py · Kali Linux 2025.x</div>
+    <div class="tools-row">
+      <span class="tool-badge">Sublist3r</span>
+      <span class="tool-badge">Amass</span>
+      <span class="tool-badge">theHarvester</span>
+      <span class="tool-badge">DNSRecon</span>
+      <span class="tool-badge">Knockpy</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ══ PASO 1 ══ -->
+  <div class="section-label">Preparación</div>
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Actualizar el sistema y repositorios</div>
+    </div>
+    <div class="step-body">
+      <p>Antes de instalar o verificar las herramientas, actualiza los paquetes del sistema:</p>
+      <div class="code-label">terminal</div>
+      <div class="code-block"><pre><span class="cmd">sudo apt update && sudo apt upgrade -y</span></pre></div>
+    </div>
+  </div>
+
+  <!-- ══ PASO 2 ══ -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Verificar e instalar las 5 herramientas</div>
+    </div>
+    <div class="step-body">
+      <p>Verifica si cada herramienta ya está instalada. En Kali 2025.x la mayoría vienen preinstaladas, pero conviene confirmar:</p>
+
+      <div class="tool-grid">
+
+        <div class="tool-card">
+          <div class="tool-card-name">Sublist3r</div>
+          <div class="tool-card-install">
+            <span class="comment"># Verificar</span><br>
+            <span class="cmd">sublist3r --help</span><br>
+            <span class="comment"># Instalar si falta</span><br>
+            <span class="cmd">sudo apt install sublist3r -y</span><br>
+            <span class="comment"># o vía pip</span><br>
+            <span class="cmd">pip3 install sublist3r</span>
+          </div>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-card-name">Amass</div>
+          <div class="tool-card-install">
+            <span class="comment"># Verificar</span><br>
+            <span class="cmd">amass --version</span><br>
+            <span class="comment"># Instalar si falta</span><br>
+            <span class="cmd">sudo apt install amass -y</span>
+          </div>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-card-name">theHarvester</div>
+          <div class="tool-card-install">
+            <span class="comment"># Verificar</span><br>
+            <span class="cmd">theHarvester --help</span><br>
+            <span class="comment"># Instalar si falta</span><br>
+            <span class="cmd">sudo apt install theharvester -y</span>
+          </div>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-card-name">DNSRecon</div>
+          <div class="tool-card-install">
+            <span class="comment"># Verificar</span><br>
+            <span class="cmd">dnsrecon --help</span><br>
+            <span class="comment"># Instalar si falta</span><br>
+            <span class="cmd">sudo apt install dnsrecon -y</span>
+          </div>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-card-name">Knockpy</div>
+          <div class="tool-card-install">
+            <span class="comment"># Verificar</span><br>
+            <span class="cmd">knockpy --help</span><br>
+            <span class="comment"># Instalar si falta</span><br>
+            <span class="cmd">pip3 install knockpy</span><br>
+            <span class="comment"># o desde GitHub</span><br>
+            <span class="cmd">git clone https://github.com/</span><br>
+            <span class="cmd">guelfoweb/knock && cd knock</span><br>
+            <span class="cmd">pip3 install -r requirements.txt</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div><strong>Knockpy en Kali 2025:</strong> puede no estar en los repos oficiales de apt. Instala con <code>pip3 install knockpy</code> o directamente desde GitHub. El script detecta automáticamente ambas formas de invocación.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PASO 3 ══ -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Ubicar y preparar el script</div>
+    </div>
+    <div class="step-body">
+      <p>Coloca el archivo <code>recon_subdominios.py</code> en una carpeta de trabajo, por ejemplo:</p>
+      <div class="code-label">terminal</div>
+      <div class="code-block"><pre><span class="comment"># Crear directorio de trabajo</span>
+<span class="cmd">mkdir -p ~/pentest/recon</span>
+<span class="cmd">cp recon_subdominios.py ~/pentest/recon/</span>
+<span class="cmd">cd ~/pentest/recon</span>
+
+<span class="comment"># Dar permisos de ejecución</span>
+<span class="cmd">chmod +x recon_subdominios.py</span></pre></div>
+
+      <p>Verifica que Python 3 esté disponible (viene por defecto en Kali):</p>
+      <div class="code-block"><pre><span class="cmd">python3 --version</span>
+<span class="comment"># Python 3.12.x  ←  OK</span></pre></div>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <div>El script usa solo módulos de la biblioteca estándar de Python (<code>subprocess</code>, <code>re</code>, <code>json</code>, <code>pathlib</code>…). <strong>No necesitas instalar dependencias Python adicionales.</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PASO 4 ══ -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Ejecutar el script</div>
+    </div>
+    <div class="step-body">
+
+      <p><strong>Forma 1 — interactiva</strong> (te pregunta el dominio):</p>
+      <div class="code-label">terminal</div>
+      <div class="code-block"><pre><span class="cmd">python3 recon_subdominios.py</span>
+<span class="comment"># El script te pedirá el dominio:</span>
+<span class="arg">Ingresa el dominio objetivo: </span><span class="cmd">ejemplo.com</span></pre></div>
+
+      <p><strong>Forma 2 — dominio como argumento</strong>:</p>
+      <div class="code-block"><pre><span class="cmd">python3 recon_subdominios.py <span class="arg">ejemplo.com</span></span></pre></div>
+
+      <p><strong>Forma 3 — especificando directorio de salida</strong>:</p>
+      <div class="code-block"><pre><span class="cmd">python3 recon_subdominios.py <span class="arg">ejemplo.com</span> <span class="flag">-o</span> <span class="arg">/home/kali/resultados</span></span></pre></div>
+
+      <p><strong>Forma 4 — usando solo algunas herramientas</strong>:</p>
+      <div class="code-block"><pre><span class="cmd">python3 recon_subdominios.py <span class="arg">ejemplo.com</span> <span class="flag">--tools</span> <span class="arg">sublist3r dnsrecon amass</span></span></pre></div>
+
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div>Algunas herramientas como <strong>Amass</strong> y <strong>Knockpy</strong> pueden tardar varios minutos según el dominio. El script tiene timeouts configurados para evitar bloqueos indefinidos.</div>
+      </div>
+
+      <div class="callout danger">
+        <span class="callout-icon">🔴</span>
+        <div><strong>Uso ético y legal:</strong> utiliza este script únicamente sobre dominios para los que tengas autorización explícita o en entornos de laboratorio controlados (ej. HackTheBox, TryHackMe). El uso no autorizado es ilegal.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PASO 5 ══ -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Entender la estructura de salida</div>
+    </div>
+    <div class="step-body">
+      <p>El script crea un directorio organizado con todos los archivos intermedios y el consolidado final:</p>
+
+      <div class="tree">
+        <span class="dir">recon_output/</span><br>
+        &nbsp;&nbsp;<span class="dim">└── </span><span class="dir">ejemplo.com/</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">├── </span><span class="file">sublist3r_raw.txt</span><span class="dim">      ← salida bruta de Sublist3r</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">├── </span><span class="file">amass_raw.txt</span><span class="dim">          ← salida bruta de Amass</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">├── </span><span class="file">theharvester_raw.json</span><span class="dim">  ← salida JSON de theHarvester</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">├── </span><span class="file">theharvester_raw.xml</span><span class="dim">   ← salida XML de theHarvester</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">├── </span><span class="file">dnsrecon_raw.json</span><span class="dim">      ← salida JSON de DNSRecon</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">├── </span><span class="file">knockpy_ejemplo_com.json</span><span class="dim"> ← salida de Knockpy</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dim">└── </span><span class="final">subdominios_ejemplo.com_20250319_143022.txt</span><span class="dim">  ← ✅ RESULTADO FINAL</span>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-icon">✅</span>
+        <div>El archivo <strong>final consolidado</strong> tiene el formato <code>subdominios_[dominio]_[timestamp].txt</code>. Es el único que necesitas revisar — el resto son archivos de trabajo intermedios.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PASO 6 ══ -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">Ver el archivo de resultados</div>
+    </div>
+    <div class="step-body">
+      <p>Una vez finalizada la ejecución, el script muestra la ruta exacta del archivo. Puedes visualizarlo de varias formas:</p>
+
+      <div class="code-label">Ver en terminal</div>
+      <div class="code-block"><pre><span class="cmd">cat recon_output/ejemplo.com/subdominios_ejemplo.com_*.txt</span></pre></div>
+
+      <div class="code-label">Ver con paginador</div>
+      <div class="code-block"><pre><span class="cmd">less recon_output/ejemplo.com/subdominios_ejemplo.com_*.txt</span></pre></div>
+
+      <div class="code-label">Contar subdominios encontrados</div>
+      <div class="code-block"><pre><span class="cmd">grep -v "^#" recon_output/ejemplo.com/subdominios_ejemplo.com_*.txt | wc -l</span></pre></div>
+
+      <div class="code-label">Abrir con editor gráfico (Kali tiene mousepad/gedit)</div>
+      <div class="code-block"><pre><span class="cmd">mousepad recon_output/ejemplo.com/subdominios_ejemplo.com_*.txt</span>
+<span class="comment"># o bien:</span>
+<span class="cmd">xdg-open recon_output/ejemplo.com/subdominios_ejemplo.com_*.txt</span></pre></div>
+
+      <p><strong>Estructura del archivo final:</strong></p>
+      <div class="code-block"><pre><span class="comment"># Subdominios de: ejemplo.com</span>
+<span class="comment"># Fecha: 2025-03-19 14:30:22</span>
+<span class="comment"># Total únicos: 47</span>
+<span class="comment"># Herramientas: Sublist3r, Amass, theHarvester, DNSRecon, Knockpy</span>
+<span class="comment">#──────────────────────────────────────────────────</span>
+<span class="cmd">api.ejemplo.com</span>
+<span class="cmd">blog.ejemplo.com</span>
+<span class="cmd">dev.ejemplo.com</span>
+<span class="cmd">mail.ejemplo.com</span>
+<span class="comment">... (ordenados alfabéticamente, sin duplicados)</span></pre></div>
+    </div>
+  </div>
+
+  <!-- ══ PASO 7 ══ -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">Manejo de errores — qué esperar</div>
+    </div>
+    <div class="step-body">
+      <p>El script está diseñado para ser robusto. Estos son los comportamientos esperados ante errores comunes:</p>
+
+      <div class="callout info">
+        <span class="callout-icon">🔄</span>
+        <div><strong>Reintentos automáticos:</strong> cada herramienta tiene 2 intentos antes de ser descartada. Si falla, el script continúa con la siguiente sin detenerse.</div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-icon">⏱️</span>
+        <div><strong>Timeouts:</strong> cada herramienta tiene un límite de tiempo (3–5 min). Si se excede, se captura la salida parcial que haya generado hasta ese momento.</div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-icon">🔍</span>
+        <div><strong>Salidas inesperadas:</strong> si una herramienta devuelve mensajes de error o advertencias en lugar de subdominios, el extractor de regex filtra automáticamente solo los tokens que coincidan con el patrón de subdominio válido del dominio objetivo.</div>
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div><strong>Herramienta no instalada:</strong> si una herramienta no se encuentra en el PATH, el script lo informa en consola con <code>[!]</code> y salta a la siguiente. El archivo final se genera igualmente con los resultados disponibles.</div>
+      </div>
+
+      <p>En la consola verás indicadores de estado en tiempo real:</p>
+      <div class="code-block"><pre><span class="comment">[*]  Información / progreso</span>
+<span class="cmd">[+]  Éxito — subdominios encontrados</span>
+<span class="arg">[!]  Advertencia — error recuperable</span>
+<span class="comment">[-]  Error — herramienta no disponible</span></pre></div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="callout success">
+    <span class="callout-icon">🎯</span>
+    <div>
+      <strong>Resumen rápido de ejecución:</strong><br>
+      <code>sudo apt update</code> →
+      verificar herramientas →
+      <code>chmod +x recon_subdominios.py</code> →
+      <code>python3 recon_subdominios.py dominio.com</code> →
+      leer <code>recon_output/dominio.com/subdominios_*.txt</code>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
